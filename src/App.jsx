@@ -3097,20 +3097,6 @@ function Dashboard({setTab, allData, updatedAt, submissions, wcScores}) {
           </div>
           <button className="dcta">{new Date()>=NFL_DEADLINE?"VIEW POOL":"SUBMIT YOUR PICKS"}</button>
         </div>
-        <div className="dc" style={{borderColor:"#ffd700"}} onClick={()=>{ setTab("playoffs"); window.scrollTo(0,0); }}>
-          <div className="dctop">
-            <div className="dico">🏆</div>
-            <div><div className="dctitle">NFL Playoff Challenge</div><div className="dcsub">Wild Card to Super Bowl LXI</div></div>
-            <span className="bcome" style={{marginLeft:"auto",textAlign:"center"}}>COMING SOON</span>
-          </div>
-          <div className="dcbody">
-            <div className="dsr"><span className="dsl">Format</span><span className="dsv">8 players - $300 cap - 8 moves</span></div>
-            <div className="dsr"><span className="dsl">Entry</span><span className="dsv">$50 - Max 2 per person</span></div>
-            <div className="dsr"><span className="dsl">Entries Close</span><span className="dsv">Jan 16, 2027 - 4:30 PM ET</span></div>
-            <NFLCountdownMini deadline={PLAYOFF_DEADLINE}/>
-          </div>
-          <button className="dcta dcta-coming">SEE HOW IT WORKS</button>
-        </div>
       </div>
       <div className="card">
         <div className="chdr">NFL Derby - Overall Top 5</div>
@@ -3131,6 +3117,23 @@ function Dashboard({setTab, allData, updatedAt, submissions, wcScores}) {
             </tbody>
           </table>
         )}
+      </div>
+      <div style={{marginTop:32,marginBottom:12}}>
+        <div style={{fontFamily:"var(--F)",fontSize:22,letterSpacing:2,color:"#5fa89e",marginBottom:12,borderBottom:"1px solid #1a3a3a",paddingBottom:8}}>UP NEXT</div>
+        <div className="dc" style={{borderColor:"#ffd700"}} onClick={()=>{ setTab("playoffs"); window.scrollTo(0,0); }}>
+          <div className="dctop">
+            <div className="dico">🏆</div>
+            <div><div className="dctitle">NFL Playoff Challenge</div><div className="dcsub">Wild Card to Super Bowl LXI</div></div>
+            <span className="bcome" style={{marginLeft:"auto",textAlign:"center"}}>COMING SOON</span>
+          </div>
+          <div className="dcbody">
+            <div className="dsr"><span className="dsl">Format</span><span className="dsv">8 players - $300 cap - 8 moves</span></div>
+            <div className="dsr"><span className="dsl">Entry</span><span className="dsv">$50 - Max 2 per person</span></div>
+            <div className="dsr"><span className="dsl">Entries Close</span><span className="dsv">Jan 16, 2027 - 4:30 PM ET</span></div>
+            <NFLCountdownMini deadline={PLAYOFF_DEADLINE}/>
+          </div>
+          <button className="dcta dcta-coming">SEE HOW IT WORKS</button>
+        </div>
       </div>
       <div style={{marginTop:32,marginBottom:12}}>
         <div style={{fontFamily:"var(--F)",fontSize:22,letterSpacing:2,color:"#5fa89e",marginBottom:12,borderBottom:"1px solid #1a3a3a",paddingBottom:8}}>PAST POOLS</div>
@@ -3330,10 +3333,10 @@ export default function App() {
         )}
         <header className="hdr">
           <div className="logo" style={{cursor:"pointer"}} onClick={()=>setTab("dashboard")}>WUG DERBY<span> POOLS</span></div>
-          <div style={{fontSize:13,color:"#5fa89e"}}>{isJuly4()?<span style={{color:"#e84545",fontWeight:700}}>HAPPY 4TH OF JULY</span>:<span style={{color:"#00e5d4",fontWeight:700}}>HR DERBY LIVE</span>}</div>
+          <div style={{fontSize:13,color:"#5fa89e"}}>{isJuly4()?<span style={{color:"#e84545",fontWeight:700}}>HAPPY 4TH OF JULY</span>:<span style={{color:"#00e5d4",fontWeight:700}}>NFL DERBY LIVE</span>}</div>
         </header>
         <nav className="nav">
-          {[{id:"dashboard",label:"Dashboard"},{id:"hr",label:"HR Derby"},{id:"nfl",label:"NFL Derby"},{id:"playoffs",label:"Playoffs"},{id:"wc",label:"World Cup"}].map(t=>(
+          {[{id:"dashboard",label:"Dashboard"},{id:"nfl",label:"NFL Derby"},{id:"playoffs",label:"Playoffs"},{id:"hr",label:"HR Derby"},{id:"wc",label:"World Cup"}].map(t=>(
             <button key={t.id} className={"ntab"+(tab===t.id?" on":"")} onClick={()=>setTab(t.id)}>{t.label}</button>
           ))}
         </nav>
