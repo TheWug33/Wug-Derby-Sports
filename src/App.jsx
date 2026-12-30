@@ -31,6 +31,10 @@ const NFL_ENTRIES_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vS1
 const NFL_SEASON_YEAR = 2026;
 const DEADLINE = new Date("2026-06-11T15:00:00");
 const NFL_DEADLINE = new Date("2026-09-09T20:00:00-04:00");
+// NFL Playoff Challenge: entries close at the first wild card kickoff
+// (Sat Jan 16, 2027, 4:30 PM ET). January is EST, so the offset is -05:00.
+// After that, each player locks individually when his own game kicks off.
+const PLAYOFF_DEADLINE = new Date("2027-01-16T16:30:00-05:00");
 
 function parseCSV(text) {
   const rows = text.split("\n").map(r => {
@@ -2848,13 +2852,13 @@ function HRDerby({allData}) {
 }
 
 // ── DASHBOARD ─────────────────────────────────────────────────────────────────
-function NFLCountdownMini() {
+function NFLCountdownMini({deadline = NFL_DEADLINE}) {
   const [now, setNow] = useState(new Date());
   useEffect(() => {
     const id = setInterval(() => setNow(new Date()), 1000);
     return () => clearInterval(id);
   }, []);
-  const diff = NFL_DEADLINE - now;
+  const diff = deadline - now;
   if (diff <= 0) return null;
   const d = Math.floor(diff/86400000), h = Math.floor(diff/3600000)%24;
   const m = Math.floor(diff/60000)%60, s = Math.floor(diff/1000)%60;
@@ -2867,6 +2871,132 @@ function NFLCountdownMini() {
   return (
     <div style={{display:"flex",gap:12,justifyContent:"flex-start",marginTop:2}}>
       {cell(d,"DAYS")}{cell(h,"HRS")}{cell(m,"MIN")}{cell(s,"SEC")}
+    </div>
+  );
+}
+
+// ── NFL PLAYOFF CHALLENGE (preview) ──────────────────────────────────────────
+const PLAYOFF_ROUNDS = [
+  ["Wild Card", "Jan 16-18"],
+  ["Divisional", "Jan 23-24"],
+  ["Conference Championships", "Jan 31"],
+  ["Super Bowl LXI", "Feb 14"],
+];
+
+// Last year's price range at each roster spot, from the 2025 season's player pool.
+const PLAYOFF_LAST_YEAR = [
+  ["QB", "1", "Josh Allen", "$20-$60"],
+  ["RB", "2", "Christian McCaffrey", "$10-$62"],
+  ["WR", "2", "Puka Nacua", "$10-$63"],
+  ["TE", "1", "George Kittle", "$10-$50"],
+  ["K", "1", "Jason Myers", "$19-$30"],
+  ["DEF", "1", "Seattle", "$16-$28"],
+];
+
+const PLAYOFF_SCORING = [
+  ["Passing", [["Every passing yard","0.04"],["Touchdown pass","6"],["Interception thrown","-2"],["2-pt conversion pass","2"]]],
+  ["Rushing", [["Every rushing yard","0.1"],["Rushing touchdown","6"],["2-pt conversion rush","2"]]],
+  ["Receiving", [["Every receiving yard","0.1"],["Reception","1"],["Receiving touchdown","6"],["2-pt conversion catch","2"]]],
+  ["Miscellaneous", [["Kickoff or punt return TD","6"],["Fumble recovered or returned for TD","6"],["Fumble lost","-2"]]],
+  ["Kicking", [["Extra point made","1"],["Extra point missed","-1"],["Field goal, 0-39 yards","3"],["Field goal, 40-49 yards","4"],["Field goal, 50+ yards","5"]]],
+  ["Defense / Special Teams", [["Sack","1"],["Interception","2"],["Fumble recovery","2"],["Safety","2"],["Blocked punt, FG or PAT","2"],["Any return TD (INT, fumble, punt, kickoff, blocked kick)","6"]]],
+  ["Points Allowed (Defense)", [["0","10"],["1-6","8"],["7-13","7"],["14-17","5"],["18-21","3"],["22-27","2"],["28-34","0"],["35-45","-2"],["46+","-4"]]],
+];
+
+function PlayoffRows({rows}) {
+  return (
+    <div style={{padding:"4px 20px 8px"}}>
+      {rows.map(([label,val],i) => (
+        <div key={label} style={{display:"flex",justifyContent:"space-between",gap:16,padding:"10px 0",fontSize:14,borderTop:i?"1px solid #1a3a3a":"none"}}>
+          <span>{label}</span>
+          <span style={{fontWeight:700,color:val.startsWith("-")?"#e84545":"#00c4b4",whiteSpace:"nowrap"}}>{val}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function PlayoffChallenge() {
+  const [sec, setSec] = useState("overview");
+  const rule = (n, title, body) => (
+    <div className="ri" key={n}>
+      <span className="rn">{n}</span>
+      <div><strong style={{color:"#fff"}}>{title}</strong><div style={{color:"#8fc9c0"}}>{body}</div></div>
+    </div>
+  );
+  return (
+    <div>
+      <div className="nfl-hero" style={{padding:"32px 20px"}}>
+        <span className="bcome">COMING SOON</span>
+        <div className="nfl-hero-title" style={{fontSize:38,letterSpacing:2,lineHeight:1.05,marginTop:14}}>NFL PLAYOFF CHALLENGE</div>
+        <div className="nfl-hero-sub">
+          Pick 8 players. Spend $300. Ride them from the Wild Card round to the Super Bowl.
+        </div>
+        <div style={{display:"flex",justifyContent:"center",marginTop:20}}><NFLCountdownMini deadline={PLAYOFF_DEADLINE}/></div>
+        <div style={{fontSize:13,color:"#5fa89e",marginTop:10}}>Entries close Saturday, January 16 at 4:30 PM ET</div>
+      </div>
+
+      <div style={{display:"grid",gridTemplateColumns:"repeat(3, 1fr)",gap:6,marginBottom:16}}>
+        {[["overview","OVERVIEW"],["rules","RULES"],["scoring","SCORING"]].map(([id,label]) => (
+          <button key={id} onClick={() => setSec(id)} style={{
+            padding:"10px 4px", borderRadius:6, cursor:"pointer", fontFamily:"var(--F)", fontSize:15, letterSpacing:1,
+            background: sec===id ? "#ffd700" : "#0a1a1a",
+            color: sec===id ? "#000" : "#5fa89e",
+            border: sec===id ? "2px solid #ffd700" : "1px solid #1a3a3a",
+          }}>{label}</button>
+        ))}
+      </div>
+
+      {sec === "overview" && (
+        <div>
+          <div className="card">
+            <div className="chdr">The Four Rounds</div>
+            <PlayoffRows rows={PLAYOFF_ROUNDS}/>
+          </div>
+          <div className="card">
+            <div className="chdr">Your 8 Spots</div>
+            <table>
+              <thead><tr><th>Spot</th><th>Last Year's Top Price</th><th className="r">Range</th></tr></thead>
+              <tbody>
+                {PLAYOFF_LAST_YEAR.map(([pos,count,name,range]) => (
+                  <tr key={pos}>
+                    <td style={{whiteSpace:"nowrap"}}><span className="hns">{pos}</span>{count !== "1" && <span style={{color:"#5fa89e",fontSize:12}}> x{count}</span>}</td>
+                    <td>{name}</td>
+                    <td className="r" style={{whiteSpace:"nowrap",color:"#ffd700",fontWeight:600}}>{range}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <div style={{padding:"12px 20px",fontSize:12,color:"#5fa89e",borderTop:"1px solid #1a3a3a"}}>
+              Prices are from last year's pool. This year's players and salaries post once the playoff field is set.
+            </div>
+          </div>
+        </div>
+      )}
+
+      {sec === "rules" && (
+        <div className="card">
+          <div className="chdr">How It Works</div>
+          <div style={{padding:"8px 20px"}}>
+            {rule(1, "Build a team of 8", "1 QB, 2 RB, 2 WR, 1 TE, 1 K and 1 team defense.")}
+            {rule(2, "Stay at or under $300", "Every player has a salary, and salaries never change during the playoffs.")}
+            {rule(3, "Change anything before the deadline", "Edit your team as often as you want until Saturday, January 16 at 4:30 PM ET.")}
+            {rule(4, "Then you get 8 moves", "That is 8 total for the rest of the playoffs. Use as many as you like in any round.")}
+            {rule(5, "Players lock at kickoff", "Once a player's game begins, he is locked for that round.")}
+            {rule(6, "Only pick teams still alive", "The player pool shrinks as teams are knocked out.")}
+            {rule(7, "Eliminated players can stay", "Keeping one saves a move, but his salary still counts toward your $300.")}
+            {rule(8, "Most total points wins", "Points add up from the Wild Card round through the Super Bowl.")}
+            {rule(9, "Entry is $50, two entries max", "Zelle to scott.wbeverly@gmail.com before the deadline. Unpaid entries are removed.")}
+          </div>
+        </div>
+      )}
+
+      {sec === "scoring" && PLAYOFF_SCORING.map(([title,rows]) => (
+        <div className="card" key={title}>
+          <div className="chdr">{title}</div>
+          <PlayoffRows rows={rows}/>
+        </div>
+      ))}
     </div>
   );
 }
@@ -2966,6 +3096,20 @@ function Dashboard({setTab, allData, updatedAt, submissions, wcScores}) {
             <div className="dsr" style={{marginBottom:0}}><span className="dsl">Status</span><span className="dsv" style={{color:"#00c4b4"}}>{new Date()>=NFL_DEADLINE?"Season Live":"Submissions Open"}</span></div>
           </div>
           <button className="dcta">{new Date()>=NFL_DEADLINE?"VIEW POOL":"SUBMIT YOUR PICKS"}</button>
+        </div>
+        <div className="dc" style={{borderColor:"#ffd700"}} onClick={()=>{ setTab("playoffs"); window.scrollTo(0,0); }}>
+          <div className="dctop">
+            <div className="dico">🏆</div>
+            <div><div className="dctitle">NFL Playoff Challenge</div><div className="dcsub">Wild Card to Super Bowl LXI</div></div>
+            <span className="bcome" style={{marginLeft:"auto",textAlign:"center"}}>COMING SOON</span>
+          </div>
+          <div className="dcbody">
+            <div className="dsr"><span className="dsl">Format</span><span className="dsv">8 players - $300 cap - 8 moves</span></div>
+            <div className="dsr"><span className="dsl">Entry</span><span className="dsv">$50 - Max 2 per person</span></div>
+            <div className="dsr"><span className="dsl">Entries Close</span><span className="dsv">Jan 16, 2027 - 4:30 PM ET</span></div>
+            <NFLCountdownMini deadline={PLAYOFF_DEADLINE}/>
+          </div>
+          <button className="dcta dcta-coming">SEE HOW IT WORKS</button>
         </div>
       </div>
       <div className="card">
@@ -3189,7 +3333,7 @@ export default function App() {
           <div style={{fontSize:13,color:"#5fa89e"}}>{isJuly4()?<span style={{color:"#e84545",fontWeight:700}}>HAPPY 4TH OF JULY</span>:<span style={{color:"#00e5d4",fontWeight:700}}>HR DERBY LIVE</span>}</div>
         </header>
         <nav className="nav">
-          {[{id:"dashboard",label:"Dashboard"},{id:"hr",label:"HR Derby"},{id:"nfl",label:"NFL Derby"},{id:"wc",label:"World Cup"}].map(t=>(
+          {[{id:"dashboard",label:"Dashboard"},{id:"hr",label:"HR Derby"},{id:"nfl",label:"NFL Derby"},{id:"playoffs",label:"Playoffs"},{id:"wc",label:"World Cup"}].map(t=>(
             <button key={t.id} className={"ntab"+(tab===t.id?" on":"")} onClick={()=>setTab(t.id)}>{t.label}</button>
           ))}
         </nav>
@@ -3214,6 +3358,7 @@ export default function App() {
           {tab==="dashboard" && <Dashboard setTab={setTab} allData={allData} updatedAt={updatedAt} submissions={submissions} wcScores={wcScores}/>}
           {tab==="hr" && <HRDerby allData={allData}/>}
           {tab==="wc" && <WorldCup submissions={submissions} wcScores={wcScores} wcScorers={wcScorers}/>}
+          {tab==="playoffs" && <PlayoffChallenge/>}
           {tab==="nfl" && (new Date() < NFL_DEADLINE ? <NFLEntryForm/> : <NFLStandings/>)}
         </main>
       </div>
