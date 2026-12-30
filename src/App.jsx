@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
+import { PlayoffEntryForm, loadPlayoffPool, isPlayoffPreview } from './PlayoffEntry';
 
 const JUNE_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vTtADRNEx9M4uGiDjqrSppUqUO-YUfDp8WcgRSLvWQUgg7zPcJMFocQ7CNa-ORol3-y4qjpb-f3GC5g/pub?gid=966793280&single=true&output=csv";
 
@@ -2916,8 +2917,12 @@ function PlayoffRows({rows}) {
   );
 }
 
-function PlayoffChallenge() {
-  const [sec, setSec] = useState("overview");
+function PlayoffChallenge({pool}) {
+  // The entry form only appears once entries are open, or on a preview link.
+  const canEnter = !!pool && (pool.open || pool.testMode);
+  const [picked, setSec] = useState(null);
+  const sec = picked || (canEnter ? "enter" : "overview");
+  const tabs = [...(canEnter ? [["enter","ENTER"]] : []), ["overview","OVERVIEW"],["rules","RULES"],["scoring","SCORING"]];
   const rule = (n, title, body) => (
     <div className="ri" key={n}>
       <span className="rn">{n}</span>
@@ -2927,7 +2932,7 @@ function PlayoffChallenge() {
   return (
     <div>
       <div className="nfl-hero" style={{padding:"32px 20px"}}>
-        <span className="bcome">COMING SOON</span>
+        <span className={pool?.open ? "blive" : "bcome"}>{pool?.open ? "ENTRIES OPEN" : "COMING SOON"}</span>
         <div className="nfl-hero-title" style={{fontSize:38,letterSpacing:2,lineHeight:1.05,marginTop:14}}>NFL PLAYOFF CHALLENGE</div>
         <div className="nfl-hero-sub">
           Pick 8 players. Spend $300. Ride them from the Wild Card round to the Super Bowl.
@@ -2936,8 +2941,8 @@ function PlayoffChallenge() {
         <div style={{fontSize:13,color:"#5fa89e",marginTop:10}}>Entries close Saturday, January 16 at 4:30 PM ET</div>
       </div>
 
-      <div style={{display:"grid",gridTemplateColumns:"repeat(3, 1fr)",gap:6,marginBottom:16}}>
-        {[["overview","OVERVIEW"],["rules","RULES"],["scoring","SCORING"]].map(([id,label]) => (
+      <div style={{display:"grid",gridTemplateColumns:`repeat(${tabs.length}, 1fr)`,gap:6,marginBottom:16}}>
+        {tabs.map(([id,label]) => (
           <button key={id} onClick={() => setSec(id)} style={{
             padding:"10px 4px", borderRadius:6, cursor:"pointer", fontFamily:"var(--F)", fontSize:15, letterSpacing:1,
             background: sec===id ? "#ffd700" : "#0a1a1a",
@@ -2946,6 +2951,13 @@ function PlayoffChallenge() {
           }}>{label}</button>
         ))}
       </div>
+
+      {pool?.failed && (
+        <div className="error-msg" style={{cursor:"pointer"}} onClick={() => window.location.reload()}>
+          Couldn't load the entry form. Tap here to try again.
+        </div>
+      )}
+      {canEnter && <div style={{display:sec === "enter" ? "block" : "none"}}><PlayoffEntryForm pool={pool} deadline={PLAYOFF_DEADLINE}/></div>}
 
       {sec === "overview" && (
         <div>
@@ -3001,7 +3013,7 @@ function PlayoffChallenge() {
   );
 }
 
-function Dashboard({setTab, allData, updatedAt, submissions, wcScores}) {
+function Dashboard({setTab, allData, updatedAt, submissions, wcScores, playoffPool}) {
   const [showNflRules, setShowNflRules] = useState(false);
   const [nflEntryCount, setNflEntryCount] = useState(null);
   const [nflEntries, setNflEntries] = useState(null);
@@ -3124,7 +3136,7 @@ function Dashboard({setTab, allData, updatedAt, submissions, wcScores}) {
           <div className="dctop">
             <div className="dico">🏆</div>
             <div><div className="dctitle">NFL Playoff Challenge</div><div className="dcsub">Wild Card to Super Bowl LXI</div></div>
-            <span className="bcome" style={{marginLeft:"auto",textAlign:"center"}}>COMING SOON</span>
+            <span className={playoffPool?.open ? "blive" : "bcome"} style={{marginLeft:"auto",textAlign:"center"}}>{playoffPool?.open ? "OPEN" : "COMING SOON"}</span>
           </div>
           <div className="dcbody">
             <div className="dsr"><span className="dsl">Format</span><span className="dsv">8 players - $300 cap - 8 moves</span></div>
@@ -3132,7 +3144,7 @@ function Dashboard({setTab, allData, updatedAt, submissions, wcScores}) {
             <div className="dsr"><span className="dsl">Entries Close</span><span className="dsv">Jan 16, 2027 - 4:30 PM ET</span></div>
             <NFLCountdownMini deadline={PLAYOFF_DEADLINE}/>
           </div>
-          <button className="dcta dcta-coming">SEE HOW IT WORKS</button>
+          <button className={playoffPool?.open ? "dcta" : "dcta dcta-coming"}>{playoffPool?.open ? "ENTER YOUR TEAM" : "SEE HOW IT WORKS"}</button>
         </div>
       </div>
       <div style={{marginTop:32,marginBottom:12}}>
@@ -3254,7 +3266,10 @@ function startFireworks(canvas) {
 
 // ── APP ───────────────────────────────────────────────────────────────────────
 export default function App() {
-  const [tab, setTab] = useState("dashboard");
+  const [tab, setTab] = useState(isPlayoffPreview ? "playoffs" : "dashboard");
+  const [playoffPool, setPlayoffPool] = useState(null);
+  // Loaded on its own so a slow or failed request never holds up the rest of the site.
+  useEffect(() => { loadPlayoffPool().then(setPlayoffPool).catch(() => setPlayoffPool({failed:true})); }, []);
   const [allData, setAllData] = useState({});
   const [updatedAt, setUpdatedAt] = useState("");
   const [submissions, setSubmissions] = useState([]);
@@ -3358,10 +3373,10 @@ export default function App() {
               </div>
             </div>
           )}
-          {tab==="dashboard" && <Dashboard setTab={setTab} allData={allData} updatedAt={updatedAt} submissions={submissions} wcScores={wcScores}/>}
+          {tab==="dashboard" && <Dashboard setTab={setTab} allData={allData} updatedAt={updatedAt} submissions={submissions} wcScores={wcScores} playoffPool={playoffPool}/>}
           {tab==="hr" && <HRDerby allData={allData}/>}
           {tab==="wc" && <WorldCup submissions={submissions} wcScores={wcScores} wcScorers={wcScorers}/>}
-          {tab==="playoffs" && <PlayoffChallenge/>}
+          {tab==="playoffs" && <PlayoffChallenge pool={playoffPool}/>}
           {tab==="nfl" && (new Date() < NFL_DEADLINE ? <NFLEntryForm/> : <NFLStandings/>)}
         </main>
       </div>
