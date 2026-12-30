@@ -33,7 +33,7 @@ const DEADLINE = new Date("2026-06-11T15:00:00");
 const NFL_DEADLINE = new Date("2026-09-09T20:00:00-04:00");
 // NFL Playoff Challenge: entries close at the first wild card kickoff
 // (Sat Jan 16, 2027, 4:30 PM ET). January is EST, so the offset is -05:00.
-// After that, each player locks individually when his own game kicks off.
+// In every round, all lineups lock when that round's first game kicks off.
 const PLAYOFF_DEADLINE = new Date("2027-01-16T16:30:00-05:00");
 
 function parseCSV(text) {
@@ -2982,10 +2982,10 @@ function PlayoffChallenge() {
             {rule(2, "Stay at or under $300", "Every player has a salary, and salaries never change during the playoffs.")}
             {rule(3, "Change anything before the deadline", "Edit your team as often as you want until Saturday, January 16 at 4:30 PM ET.")}
             {rule(4, "Then you get 8 moves", "That is 8 total for the rest of the playoffs. Use as many as you like in any round.")}
-            {rule(5, "Players lock at kickoff", "Once a player's game begins, he is locked for that round.")}
+            {rule(5, "Lineups lock every round", "All lineups lock when the first game of the round kicks off. Make your moves between rounds.")}
             {rule(6, "Only pick teams still alive", "The player pool shrinks as teams are knocked out.")}
             {rule(7, "Eliminated players can stay", "Keeping one saves a move, but his salary still counts toward your $300.")}
-            {rule(8, "Most total points wins", "Points add up from the Wild Card round through the Super Bowl.")}
+            {rule(8, "Most total points wins", "Points add up from the Wild Card round through the Super Bowl. Payouts will be set once we know how many teams are in.")}
             {rule(9, "Entry is $50, two entries max", "Zelle to scott.wbeverly@gmail.com before the deadline. Unpaid entries are removed.")}
           </div>
         </div>
